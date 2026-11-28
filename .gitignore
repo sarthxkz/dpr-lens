@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+cache/
+*.db
+.env
+data/samples/
+# lists sample DPR filenames, so treat it like the samples
+inventory.csv
+logs/
+spotcheck.html
+spotcheck_files/

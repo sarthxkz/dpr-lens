@@ -1,0 +1,7 @@
+# TEMPLATE ONLY. Replace limits/clauses with values verified from the IRC code.
+- param: lane_width_m
+  min: 3.5               # TODO verify
+  clause: "IRC:XX clause TODO"
+  message: "Lane width below minimum requirement."
+  action: "Revise cross-section to meet the code."
+  severity: Major

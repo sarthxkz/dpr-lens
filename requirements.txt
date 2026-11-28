@@ -1,0 +1,12 @@
+pymupdf
+pdfplumber
+pydantic>=2
+anthropic
+rapidfuzz
+pyyaml
+pandas
+openpyxl
+streamlit
+pytest
+python-dotenv
+google-genai
