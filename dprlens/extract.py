@@ -27,15 +27,19 @@ PROMPTS = {
         "These tables are from an NHAI technical schedule (proposed works). Extract each row describing a "
         "structure (culvert, bridge, underpass, ROB/RUB, ...). Typical columns: Sr. No | Design Chainage (km) | "
         "Skew Angle | Span Arrangement as 'Nos x Span (m)' | Vertical Clearance (m) | crossing type | Remarks. "
-        "Return [{page, ref, kind, chainage, count, span_m, width_m}]: kind = lowercase structure type implied by "
-        "the headers ('culvert', 'minor bridge', ...); chainage = EXACTLY as printed, e.g. \"117+960\"; "
+        "Return [{page, ref, kind, chainage, count, span_m, width_m}]: kind = lowercase structure type: the row's own type column if there is one "
+        "('pipe culvert', 'box culvert'), else implied by the headers ('culvert', 'minor bridge', ...); chainage = EXACTLY as printed, e.g. \"117+960\"; "
         "count = number of spans/barrels (the 1 in '1 x 3.0'); span_m = span in metres (the 3.0); "
         "width_m only if the table has a width column, else null. " + _REFS),
     "boq": (
         "Extract BOQ rows. Return [{page, ref, code, description, unit, qty, rate, amount}]. " + _REFS),
     "params": (
-        "Extract design parameters (design speed, lane width, minimum curve radius, carriageway width, ...). "
-        "Return [{page, ref, name, value, unit}] with value numeric. " + _REFS),
+        "Extract project / design parameters from summary and design-standard tables. Return [{page, ref, name, value, unit}]. "
+        "Use these names where they apply: project_start_km and project_end_km (design chainages of the project stretch: value = "
+        "the chainage EXACTLY as printed, e.g. \"116+670\", without place names), road_length_km, design_speed_kmph, "
+        "lanes (number of lanes, e.g. 'Four-Lane' -> 4), lane_width_m, carriageway_width_m, min_curve_radius_m; otherwise a short "
+        "snake_case name. value must be one number (or a chainage as above). If a value is a range such as '80-100 kmph', return "
+        "two rows named <name>_min and <name>_max. Skip values with no number (e.g. 'Flexible Pavement'). " + _REFS),
     "segments": (
         "Extract project stretches/sections. Return [{page, ref, start, end, label}] where start and end are "
         "chainages EXACTLY as printed (e.g. \"117+960\"). " + _REFS),
@@ -68,9 +72,14 @@ def validate(kind, doc, raw, labels):
             page, ref = int(r["page"]), r["ref"]
             if (page, ref) not in labels:
                 raise ValueError(f"page/ref {page}/{ref} is not in this chunk")
-            d = {k: v for k, v in r.items() if k not in ("page", "ref")}
+            fields = MODELS[kind].model_fields
+            # null for an optional text field (e.g. a unit-less count) means "absent": use the field's empty default
+            d = {k: v for k, v in r.items() if k not in ("page", "ref")
+                 and not (v is None and k in fields and isinstance(fields[k].default, str))}
             for src, dst in CH_FIELDS.get(kind, {}).items():
                 d[dst] = parse_chainage(d.pop(src))
+            if kind == "params" and isinstance(d.get("value"), str) and "+" in d["value"]:
+                d["value"] = parse_chainage(d["value"])  # a chainage param, e.g. project_start_km "116+670"
             good.append(MODELS[kind](**d, source=Source(doc=doc, page=page, ref=ref)))
         except (ValueError, TypeError, KeyError) as e:  # pydantic's ValidationError is a ValueError
             bad += 1
@@ -141,8 +150,14 @@ def extract(kind: str, chunk: dict) -> list[dict]:
     return []
 
 
-def cost_report() -> str:
+def est_cost():
+    """Estimated USD for this process's API calls, or None if the model has no listed price."""
     p = PRICES.get(MODEL)
-    est = f"${(STATS['in'] * p[0] + STATS['out'] * p[1]) / 1e6:.4f}" if p else f"n/a (no price listed for {MODEL})"
+    return round((STATS["in"] * p[0] + STATS["out"] * p[1]) / 1e6, 6) if p else None
+
+
+def cost_report() -> str:
+    c = est_cost()
+    est = f"${c:.4f}" if c is not None else f"n/a (no price listed for {MODEL})"
     return (f"{STATS['calls']} API calls, {STATS['cached']} served from cache, "
             f"{STATS['in']} input / {STATS['out']} output tokens, est. cost {est}")

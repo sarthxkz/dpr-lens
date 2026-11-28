@@ -4,28 +4,17 @@ Usage (from project root): python scripts/inventory.py [folder]   -> prints + wr
 """
 import argparse, csv, logging
 from pathlib import Path
+import sys
 import pdfplumber
 import pymupdf
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from dprlens.doctypes import guess_doc_type  # noqa: E402
 
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # silences per-page 'CropBox missing' noise
 
 SAMPLE = 20  # shortcut: text/tables from first 20 pages only, read all pages if counts matter
 OTHER_EXTS = {".xlsx", ".csv", ".docx"}
 COLS = ["file", "ext", "size_kb", "pages", "text_fraction", "kind", "tables_sampled", "doc_type"]
-DOC_TYPES = [  # first match wins
-    ("drawings/GAD", ["gad", "general arrangement", "drawing", "plan & profile", "cross section"]),
-    ("BOQ", ["boq", "bill of quantit"]),
-    ("cost estimate", ["estimate", "abstract of cost", "rate analysis"]),
-    ("technical schedule", ["schedule"]),
-    ("design report", ["design report", "dpr", "feasibility", "report"]),
-]
-
-
-def guess_doc_type(name: str, text: str = "") -> str:
-    hay = f"{name} {text}".lower()
-    return next((t for t, kws in DOC_TYPES if any(k in hay for k in kws)), "other")
-
-
 def inspect_pdf(path: Path) -> dict:
     try:
         with pdfplumber.open(path) as pdf:

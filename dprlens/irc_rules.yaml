@@ -1,7 +1,52 @@
-# TEMPLATE ONLY. Replace limits/clauses with values verified from the IRC code.
-- param: lane_width_m
-  min: 3.5               # TODO verify
-  clause: "IRC:XX clause TODO"
-  message: "Lane width below minimum requirement."
-  action: "Revise cross-section to meet the code."
+# IRC-style rule table. NOTHING here is a verified code value.
+# Fill the TODO limits yourself from the IRC code or the DPR's own design-standards chapter, then set
+# `source` to the exact code + clause/table and `verified: true`.
+# A rule with verified: false still runs, but its findings are labelled "Rule value pending verification"
+# and capped at Advisory. A rule whose limit is still blank (null / empty table) is skipped.
+#
+# Formats (all rules: id, clause, source, verified, severity, message, action; optional required: true,
+# tolerance: <same unit as the value>):
+#   bound:   param + min and/or max
+#   table:   param + by: <other param> + table: {<by value>: <limit>} + compare: min|max
+#   derived: product_of: [a, b] + target: <param>   (target must equal a x b within tolerance)
+# Any rule may add:  when: {param: <name>, equals: <value>}  to apply only in that case.
+# Params are named as in config.PARAM_ALIASES (design_speed_kmph, lane_width_m, lanes, ...).
+
+# a) Internal consistency only: needs no external code value. The tolerance is a modelling choice, not an IRC figure.
+- id: carriageway_vs_lanes
+  product_of: [lanes, lane_width_m]
+  target: carriageway_width_m
+  tolerance: 0.05            # metres
+  clause: "Internal consistency: carriageway width = number of lanes x lane width"
+  source: "Arithmetic check within the DPR (no external code value)"
+  verified: true
+  required: false
   severity: Major
+  message: "Carriageway width does not equal number of lanes x lane width."
+  action: "Check the typical cross-section: lane count, lane width and carriageway width must agree."
+
+# b) TODO: fill `min` from the IRC code or the DPR's design-standards chapter.
+- id: lane_width_min
+  param: lane_width_m
+  min: null                  # TODO (metres)
+  clause: "TODO: clause number"
+  source: "TODO: code name + clause/table, or DPR design-standards chapter"
+  verified: false
+  required: false
+  severity: Major
+  message: "Lane width is below the minimum requirement."
+  action: "Revise the cross-section to meet the stated standard."
+
+# c) TODO: fill the table (design speed in km/h -> minimum curve radius in metres), e.g. `100: <value>`.
+- id: min_curve_radius_vs_design_speed
+  param: min_curve_radius_m
+  by: design_speed_kmph
+  compare: min
+  table: {}                  # TODO: <speed km/h>: <min radius m>
+  clause: "TODO: clause / table number"
+  source: "TODO: code name + clause/table, or DPR design-standards chapter"
+  verified: false
+  required: false
+  severity: Major
+  message: "Minimum curve radius is below the requirement for the design speed."
+  action: "Revise the horizontal alignment or justify a relaxation."

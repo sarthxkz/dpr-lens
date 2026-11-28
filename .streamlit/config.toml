@@ -1,0 +1,14 @@
+[client]
+toolbarMode = "viewer"   # hides the Deploy menu
+
+# Both themes are defined, so viewers can switch under the top-right menu: Settings > Theme (Light / Dark / System).
+# With no fixed [theme] base, the first visit follows the viewer's system setting.
+[theme.light]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F6F7"
+textColor = "#1C2833"
+
+[theme.dark]
+backgroundColor = "#14171C"
+secondaryBackgroundColor = "#1F242C"
+textColor = "#E8EAED"

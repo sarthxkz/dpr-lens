@@ -10,3 +10,9 @@ inventory.csv
 logs/
 spotcheck.html
 spotcheck_files/
+findings.json
+findings.xlsx
+verification.xlsx
+eval/*.json
+eval/*.csv
+eval/results.md

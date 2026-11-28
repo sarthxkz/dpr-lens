@@ -8,6 +8,7 @@ class Source(BaseModel):
     doc: str
     page: int
     ref: str = ""  # table / drawing / chapter reference
+    raw: str = ""  # source row text, shown to the officer as evidence
 
 
 class Structure(BaseModel):
@@ -16,6 +17,11 @@ class Structure(BaseModel):
     span_m: Optional[float] = None
     width_m: Optional[float] = None
     count: Optional[int] = None
+    height_m: Optional[float] = None
+    skew_deg: Optional[float] = None
+    name: str = ""                 # structure id/name when the document gives one
+    kind_raw: str = ""             # kind exactly as extracted; `kind` is the canonical form
+    flags: list[str] = []          # normalisation warnings, e.g. suspect units
     source: Source
 
 
@@ -26,6 +32,7 @@ class BoqItem(BaseModel):
     qty: float
     rate: float
     amount: float
+    is_total: bool = False         # a Total / Sub-total line, not an item
     source: Source
 
 
@@ -51,4 +58,7 @@ class Finding(BaseModel):
     extracted: str                 # the value(s) found in the DPR
     requirement: str = ""          # clause / expectation relied on
     action: str = ""               # suggested compliance action
-    status: str = "Pending officer review"  # all findings are machine-generated
+    status: str = "Machine-generated, pending officer review"
+    id: str = ""                   # stable hash, set by observations.finalize
+    chainage_km: Optional[float] = None  # for sorting only
+    items: list[str] = []          # members of a grouped finding, each with its evidence location

@@ -14,4 +14,7 @@ def to_dataframe(findings):
 
 
 def to_excel(findings, path):
-    to_dataframe(findings).to_excel(path, index=False)
+    df = to_dataframe(findings)
+    df.insert(0, "Id", [f.id for f in findings])
+    df["Evidence text"] = ["; ".join(s.raw for s in f.evidence if s.raw) for f in findings]
+    df.to_excel(path, index=False)
